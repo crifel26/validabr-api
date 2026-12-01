@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: validabr-api
+    runtime: python
+    plan: free
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt && pip install --no-deps .
+    startCommand: uvicorn validabr.app:app --app-dir src --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: VALIDABR_DB_PATH
+        value: ./data/validabr.db
+      - key: VALIDABR_RAPIDAPI_PROXY_SECRET
+        sync: false
+    # Para producao paga com persistencia garantida entre deploys:
+    # 1. Altere plan para "starter"
+    # 2. Altere VALIDABR_DB_PATH para /var/data/validabr.db
+    # 3. Descomente o bloco disk abaixo:
+    # disk:
+    #   name: validabr-sqlite-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

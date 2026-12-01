@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ValidaBR API — Validação Fiscal, EAN e Pix EMV Determinístico</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-card: #162033;
+      --border: #24324a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #13233d 0%, var(--bg) 48%);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(1140px, 92vw);
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(11, 17, 32, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.95rem 0;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #042f2e;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 0.68rem 1.2rem;
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      font-family: inherit;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03261c;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .hero {
+      padding: 4.4rem 0 3.2rem;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2.2rem;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 0 0 1.6rem;
+      color: var(--text-muted);
+      font-size: 1.07rem;
+      max-width: 58ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .metric-box {
+      background: rgba(22, 32, 51, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+
+    .metric-box strong {
+      display: block;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .metric-box span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .code-card {
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 1rem;
+      background: #0f1729;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    section {
+      padding: 3.4rem 0;
+    }
+
+    .section-head {
+      margin-bottom: 1.8rem;
+    }
+
+    .section-head h2 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.5rem, 2.7vw, 2.05rem);
+      letter-spacing: -0.02em;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-muted);
+      max-width: 66ch;
+    }
+
+    .sandbox-shell {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      padding: 0.75rem;
+      background: #0d1424;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-card);
+      color: var(--accent);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .panel {
+      display: none;
+      padding: 1.5rem;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      background: #09101f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 0.65rem 0.8rem;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    textarea {
+      font-family: var(--mono);
+      min-height: 112px;
+      resize: vertical;
+    }
+
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      align-items: center;
+    }
+
+    .result-box {
+      margin-top: 1.15rem;
+      background: #09101f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+
+    .status-ok {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .status-err {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .status-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    .kv-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+    }
+
+    .kv-item small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+    }
+
+    .kv-item code {
+      font-family: var(--mono);
+      font-size: 0.87rem;
+      word-break: break-all;
+    }
+
+    .payload-output {
+      margin-top: 0.75rem;
+      padding: 0.85rem;
+      border-radius: 10px;
+      background: #050a14;
+      border: 1px dashed var(--accent);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      word-break: break-all;
+      color: #a7f3d0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.86rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .price-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .price-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.09) 0%, var(--bg-elevated) 50%);
+    }
+
+    .price-tag {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0.35rem 0;
+    }
+
+    .price-tag span {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .feature-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+
+    .docs-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 1.3rem;
+      align-items: start;
+    }
+
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .endpoint-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    .method {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.16rem 0.5rem;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 0.45rem;
+    }
+
+    .endpoint-card code {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .endpoint-card p {
+      margin: 0.35rem 0 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 0 2.6rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .docs-grid,
+      .pricing-grid,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#topo">
+        <span class="brand-badge">VB</span>
+        <span>ValidaBR API</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegacao principal">
+        <a href="#testador">Testador Interativo</a>
+        <a href="#precos">Planos</a>
+        <a href="#documentacao">Documentação</a>
+      </nav>
+      <a class="btn btn-primary" href="#precos">Começar Grátis</a>
+    </div>
+  </header>
+
+  <main id="topo" class="container">
+    <section class="hero">
+      <div>
+        <span class="pill">100% Determinística • Zero Scraping • Pronta para RapidAPI &amp; Render</span>
+        <h1>Validação de CPF, CNPJ, EAN e Pix EMV em milissegundos.</h1>
+        <p>
+          Micro-SaaS REST projetado para ERPs, checkouts, e-commerces e automações financeiras no Brasil.
+          Sem filas de consulta externa, sem instabilidade de terceiros e com cota diária previsível.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#testador">Testar Agora no Navegador</a>
+          <a class="btn btn-secondary" href="#documentacao">Ver Endpoints &amp; SDKs</a>
+        </div>
+        <div class="metrics">
+          <div class="metric-box">
+            <strong>&lt; 5 ms</strong>
+            <span>Cálculo local determinístico</span>
+          </div>
+          <div class="metric-box">
+            <strong>500 docs</strong>
+            <span>Por chamada em lote misto</span>
+          </div>
+          <div class="metric-box">
+            <strong>BACEN EMV</strong>
+            <span>CRC16-CCITT 0xFFFF oficial</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-card" aria-label="Exemplo de requisicao">
+        <div class="code-header">
+          <span>POST /v1/pix/payload</span>
+          <span>HTTP 200 OK</span>
+        </div>
+        <pre><code>curl -X POST https://sua-api.onrender.com/v1/pix/payload \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: vbr_live_sua_chave" \
+  -d '{
+    "chave": "pix@suaempresa.com.br",
+    "nome_recebedor": "Comercio Modelo Ltda",
+    "cidade": "Sao Paulo",
+    "valor": 49.90,
+    "txid": "PEDIDO1042"
+  }'</code></pre>
+      </div>
+    </section>
+
+    <section id="testador">
+      <div class="section-head">
+        <h2>Testador Interativo Client-Side</h2>
+        <p>
+          Execute os mesmos algoritmos matemáticos da API diretamente nesta página, sem enviar dados para servidores externos.
+        </p>
+      </div>
+
+      <div class="sandbox-shell">
+        <div class="tabs" role="tablist" aria-label="Ferramentas de teste">
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="panel-doc">CPF / CNPJ</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="panel-lote">Lote Misto</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="panel-pix">Pix EMV Copia e Cola</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="panel-ean">GTIN / EAN-13 &amp; EAN-8</button>
+        </div>
+
+        <div id="panel-doc" class="panel active" role="tabpanel">
+          <div class="form-grid">
+            <div class="field">
+              <label for="doc-input">Informe um CPF ou CNPJ (com ou sem pontuação)</label>
+              <input id="doc-input" type="text" value="52998224725" placeholder="Ex: 529.982.247-25 ou 11.222.333/0001-81">
+            </div>
+            <div class="field">
+              <label for="doc-type">Modo de validação</label>
+              <select id="doc-type">
+                <option value="auto">Detectar automaticamente (11 ou 14 dígitos)</option>
+                <option value="cpf">Forçar CPF</option>
+                <option value="cnpj">Forçar CNPJ</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="btn-test-doc">Validar Documento</button>
+            <button type="button" class="btn btn-secondary" id="btn-sample-cnpj">Usar CNPJ de Teste</button>
+          </div>
+          <div id="out-doc" class="result-box" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-lote" class="panel" role="tabpanel">
+          <div class="field">
+            <label for="lote-input">Lista de documentos (um por linha ou separados por vírgula)</label>
+            <textarea id="lote-input">529.982.247-25
+11.222.333/0001-81
+11111111111
+00.000.000/0001-91
+12345678</textarea>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="btn-test-lote">Validar &amp; Higienizar Lote</button>
+          </div>
+          <div id="out-lote" class="result-box" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-pix" class="panel" role="tabpanel">
+          <div class="form-grid">
+            <div class="field">
+              <label for="pix-chave">Chave Pix</label>
+              <input id="pix-chave" type="text" value="pix@suaempresa.com.br">
+            </div>
+            <div class="field">
+              <label for="pix-nome">Nome do Recebedor (máx. 25 chars)</label>
+              <input id="pix-nome" type="text" value="Comercio Modelo Ltda" maxlength="60">
+            </div>
+            <div class="field">
+              <label for="pix-cidade">Cidade (máx. 15 chars)</label>
+              <input id="pix-cidade" type="text" value="Sao Paulo" maxlength="40">
+            </div>
+            <div class="field">
+              <label for="pix-valor">Valor em BRL (opcional)</label>
+              <input id="pix-valor" type="number" step="0.01" min="0.01" value="49.90">
+            </div>
+            <div class="field">
+              <label for="pix-txid">TXID (opcional, padrão ***)</label>
+              <input id="pix-txid" type="text" value="PEDIDO1042" maxlength="25">
+            </div>
+            <div class="field">
+              <label for="pix-desc">Descrição adicional (opcional)</label>
+              <input id="pix-desc" type="text" value="Assinatura mensal" maxlength="60">
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="btn-test-pix">Gerar Pix Copia e Cola</button>
+            <button type="button" class="btn btn-secondary" id="btn-copy-pix">Copiar Payload EMV</button>
+          </div>
+          <div id="out-pix" class="result-box" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-ean" class="panel" role="tabpanel">
+          <div class="form-grid">
+            <div class="field">
+              <label for="ean-input">Código EAN-13 (12 ou 13 dígitos) / EAN-8 (7 ou 8 dígitos)</label>
+              <input id="ean-input" type="text" value="7891000315507" placeholder="Ex: 7891000315507 ou 73513537">
+            </div>
+            <div class="field">
+              <label for="ean-formato">Formato</label>
+              <select id="ean-formato">
+                <option value="auto">Automático (EAN-8 / EAN-13)</option>
+                <option value="ean13">EAN-13 (12 ou 13 dígitos)</option>
+                <option value="ean8">EAN-8 (7 ou 8 dígitos)</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="btn-test-ean">Validar / Calcular DV</button>
+            <button type="button" class="btn btn-secondary" id="btn-sample-ean8">Testar Base EAN-8 (7 dígitos)</button>
+          </div>
+          <div id="out-ean" class="result-box" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="precos">
+      <div class="section-head">
+        <h2>Planos Transparentes para Escalar seu Produto</h2>
+        <p>
+          Monetização direta por chave de API (<code>X-API-Key</code>) ou assinatura via RapidAPI Marketplace.
+        </p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="price-card">
+          <div>
+            <h3>Free</h3>
+            <div class="price-tag">R$ 0 <span>/ mês</span></div>
+            <p style="color: var(--text-muted); margin-top: 0;">Ideal para homologação e projetos pessoais.</p>
+            <ul class="feature-list">
+              <li>100 requisições/dia com reset UTC</li>
+              <li>Todos os endpoints (CPF, CNPJ, Lote, Pix EMV, EAN)</li>
+              <li>Documentação OpenAPI / Swagger interativa</li>
+              <li>Sem necessidade de cartão de crédito</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="#documentacao">Solicitar Chave Free</a>
+        </article>
+
+        <article class="price-card featured">
+          <div>
+            <span class="pill" style="margin-bottom: 0.4rem;">Mais Popular</span>
+            <h3>Pro</h3>
+            <div class="price-tag">R$ 39/mês</div>
+            <p style="color: var(--text-muted); margin-top: 0;">Para lojas virtuais, SaaS B2B e ERPs em produção.</p>
+            <ul class="feature-list">
+              <li>5.000 requisições/dia (~150 mil/mês)</li>
+              <li>Validação em lote de até 500 documentos/chamada</li>
+              <li>Gerador Pix EMV padrão BACEN com CRC16</li>
+              <li>Cabeçalhos de telemetria de cota em tempo real</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="#documentacao">Assinar Plano Pro</a>
+        </article>
+
+        <article class="price-card">
+          <div>
+            <h3>Business</h3>
+            <div class="price-tag">R$ 119/mês</div>
+            <p style="color: var(--text-muted); margin-top: 0;">Para operadoras, gateways e alto volume diário.</p>
+            <ul class="feature-list">
+              <li>50.000 requisições/dia (~1,5 milhão/mês)</li>
+              <li>Múltiplas chaves por equipe / ambiente</li>
+              <li>Suporte prioritário e cota customizável</li>
+              <li>Compatível com RapidAPI Proxy Secret</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="#documentacao">Contratar Business</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="documentacao">
+      <div class="section-head">
+        <h2>Documentação Rápida de Integração</h2>
+        <p>
+          Envie o cabeçalho <code>X-API-Key</code> em todas as rotas <code>/v1/*</code>. O saldo diário restante é retornado em <code>X-RateLimit-Remaining</code>.
+        </p>
+      </div>
+
+      <div class="docs-grid">
+        <div class="endpoint-list">
+          <div class="endpoint-card">
+            <span class="method">GET</span><code>/health</code>
+            <p>Status do serviço e integridade do banco SQLite (rota pública).</p>
+          </div>
+          <div class="endpoint-card">
+            <span class="method">POST</span><code>/v1/validar/cpf</code>
+            <p>Validação matemática de dígitos verificadores, higienização, formatação e região fiscal.</p>
+          </div>
+          <div class="endpoint-card">
+            <span class="method">POST</span><code>/v1/validar/cnpj</code>
+            <p>Validação matemática de CNPJ, raiz, matriz/filial e formatação oficial.</p>
+          </div>
+          <div class="endpoint-card">
+            <span class="method">POST</span><code>/v1/validar/lote</code>
+            <p>Valida e higieniza até 500 documentos mistos (CPF e CNPJ) em uma única requisição.</p>
+          </div>
+          <div class="endpoint-card">
+            <span class="method">POST</span><code>/v1/pix/payload</code>
+            <p>Gera Pix Copia e Cola estático (EMV QRCPS-MPM) com cálculo exato CRC16-CCITT 0xFFFF.</p>
+          </div>
+          <div class="endpoint-card">
+            <span class="method">POST</span><code>/v1/validar/ean</code>
+            <p>Valida e calcula dígito verificador GS1 Módulo 10 para códigos EAN-13 e EAN-8.</p>
+          </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-header">
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="tab-btn" aria-selected="true" data-lang="python">Python</button>
+              <button type="button" class="tab-btn" aria-selected="false" data-lang="javascript">JavaScript</button>
+              <button type="button" class="tab-btn" aria-selected="false" data-lang="curl">cURL</button>
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-copy-snippet" style="padding:0.35rem 0.7rem; font-size:0.78rem;">Copiar</button>
+          </div>
+          <pre><code id="snippet-code"></code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>ValidaBR API — Motor determinístico para documentos brasileiros, GTIN/EAN e Pix EMV.</span>
+    <span><a href="/docs">OpenAPI / Swagger</a> • <a href="/health">Healthcheck JSON</a></span>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const CPF_REGIONS = {
+        "0": "RS",
+        "1": "DF, GO, MS, MT, TO",
+        "2": "AC, AM, AP, PA, RO, RR",
+        "3": "CE, MA, PI",
+        "4": "AL, PB, PE, RN",
+        "5": "BA, SE",
+        "6": "MG",
+        "7": "ES, RJ",
+        "8": "SP",
+        "9": "PR, SC"
+      };
+
+      const CPF_W1 = [10, 9, 8, 7, 6, 5, 4, 3, 2];
+      const CPF_W2 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+      const CNPJ_W1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+      const CNPJ_W2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+      function sanitizeDigits(raw, allowSlash) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) {
+          return { digits: "", charsOk: false };
+        }
+        const re = allowSlash ? /^[\d\s.\-/]+$/ : /^[\d\s\-]+$/;
+        return {
+          digits: trimmed.replace(/\D/g, ""),
+          charsOk: re.test(trimmed)
+        };
+      }
+
+      function mod11Dv(digits, weights) {
+        let sum = 0;
+        for (let i = 0; i < weights.length; i += 1) {
+          sum += Number(digits[i]) * weights[i];
+        }
+        const rem = sum % 11;
+        return rem < 2 ? 0 : 11 - rem;
+      }
+
+      function allDigitsEqual(digits) {
+        return new Set(digits.split("")).size === 1;
+      }
+
+      function formatCpf(d) {
+        return d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6, 9) + "-" + d.slice(9);
+      }
+
+      function formatCnpj(d) {
+        return d.slice(0, 2) + "." + d.slice(2, 5) + "." + d.slice(5, 8) + "/" + d.slice(8, 12) + "-" + d.slice(12);
+      }
+
+      function validateCpf(raw) {
+        const { digits, charsOk } = sanitizeDigits(raw, true);
+        if (!charsOk) {
+          return { valido: false, limpo: digits, formatado: null, regiao: null, motivo: "CPF vazio ou com caracteres inválidos." };
+        }
+        if (digits.length !== 11) {
+          return { valido: false, limpo: digits, formatado: null, regiao: null, motivo: "CPF deve conter 11 dígitos." };
+        }
+        const fmt = formatCpf(digits);
+        if (allDigitsEqual(digits)) {
+          return { valido: false, limpo: digits, formatado: fmt, regiao: null, motivo: "CPF com todos os dígitos iguais é inválido." };
+        }
+        const dv1 = mod11Dv(digits.slice(0, 9), CPF_W1);
+        const dv2 = mod11Dv(digits.slice(0, 10), CPF_W2);
+        if (Number(digits[9]) !== dv1 || Number(digits[10]) !== dv2) {
+          return { valido: false, limpo: digits, formatado: fmt, regiao: null, motivo: "Dígitos verificadores inválidos." };
+        }
+        return { valido: true, limpo: digits, formatado: fmt, regiao: CPF_REGIONS[digits[8]], motivo: null };
+      }
+
+      function validateCnpj(raw) {
+        const { digits, charsOk } = sanitizeDigits(raw, true);
+        if (!charsOk) {
+          return { valido: false, limpo: digits, formatado: null, raiz: null, matriz: null, motivo: "CNPJ vazio ou com caracteres inválidos." };
+        }
+        if (digits.length !== 14) {
+          return { valido: false, limpo: digits, formatado: null, raiz: null, matriz: null, motivo: "CNPJ deve conter 14 dígitos." };
+        }
+        const fmt = formatCnpj(digits);
+        if (allDigitsEqual(digits)) {
+          return { valido: false, limpo: digits, formatado: fmt, raiz: null, matriz: null, motivo: "CNPJ com todos os dígitos iguais é inválido." };
+        }
+        const dv1 = mod11Dv(digits.slice(0, 12), CNPJ_W1);
+        const dv2 = mod11Dv(digits.slice(0, 13), CNPJ_W2);
+        if (Number(digits[12]) !== dv1 || Number(digits[13]) !== dv2) {
+          return { valido: false, limpo: digits, formatado: fmt, raiz: null, matriz: null, motivo: "Dígitos verificadores inválidos." };
+        }
+        return { valido: true, limpo: digits, formatado: fmt, raiz: digits.slice(0, 8), matriz: digits.slice(8, 12) === "0001", motivo: null };
+      }
+
+      function computeGs1Dv(baseDigits) {
+        let total = 0;
+        for (let idx = 0; idx < baseDigits.length; idx += 1) {
+          const ch = baseDigits[baseDigits.length - 1 - idx];
+          total += Number(ch) * (idx % 2 === 0 ? 3 : 1);
+        }
+        return (10 - (total % 10)) % 10;
+      }
+
+      function validateEan(raw, formato) {
+        const { digits, charsOk } = sanitizeDigits(raw, false);
+        if (!charsOk) {
+          return { valido: false, formato: "desconhecido", status: "formato_invalido", limpo: digits, dvInformado: null, dvCalculado: null, sugerido: null, motivo: "Código EAN vazio ou inválido." };
+        }
+        let target = formato;
+        if (target === "auto") {
+          if (digits.length === 7 || digits.length === 8) target = "ean8";
+          else if (digits.length === 12 || digits.length === 13) target = "ean13";
+          else {
+            return { valido: false, formato: "desconhecido", status: "formato_invalido", limpo: digits, dvInformado: null, dvCalculado: null, sugerido: null, motivo: "Informe 7/8 dígitos (EAN-8) ou 12/13 dígitos (EAN-13)." };
+          }
+        }
+        const baseLen = target === "ean8" ? 7 : 12;
+        const fullLen = baseLen + 1;
+        const label = target === "ean8" ? "EAN-8" : "EAN-13";
+        if (digits.length !== baseLen && digits.length !== fullLen) {
+          return { valido: false, formato: label, status: "formato_invalido", limpo: digits, dvInformado: null, dvCalculado: null, sugerido: null, motivo: label + " exige " + fullLen + " dígitos (ou " + baseLen + " sem DV)." };
+        }
+        if (digits.length === baseLen) {
+          const dv = computeGs1Dv(digits);
+          const sugerido = digits + String(dv);
+          return { valido: false, formato: label, status: "base_calculada", limpo: digits, dvInformado: null, dvCalculado: dv, sugerido: sugerido, motivo: "Base calculada: código completo sugerido é " + sugerido };
+        }
+        const base = digits.slice(0, -1);
+        const dvInf = Number(digits[digits.length - 1]);
+        const dvCalc = computeGs1Dv(base);
+        const ok = dvInf === dvCalc;
+        return {
+          valido: ok,
+          formato: label,
+          status: ok ? "valido" : "dv_invalido",
+          limpo: digits,
+          dvInformado: dvInf,
+          dvCalculado: dvCalc,
+          sugerido: base + String(dvCalc),
+          motivo: ok ? null : "DV informado (" + dvInf + ") difere do esperado (" + dvCalc + ")."
+        };
+      }
+
+      function normalizeAscii(text, maxLen, fieldLabel) {
+        const cleaned = String(text || "")
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^\x20-\x7e]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!cleaned) {
+          throw new Error("Campo '" + fieldLabel + "' não pode ser vazio.");
+        }
+        return cleaned.slice(0, maxLen).trim();
+      }
+
+      function tlv(tag, val) {
+        if (val.length > 99) {
+          throw new Error("Bloco EMV " + tag + " excede 99 caracteres.");
+        }
+        return tag + String(val.length).padStart(2, "0") + val;
+      }
+
+      function crc16Ccitt(asciiString) {
+        let crc = 0xffff;
+        for (let i = 0; i < asciiString.length; i += 1) {
+          crc ^= (asciiString.charCodeAt(i) & 0xff) << 8;
+          for (let bit = 0; bit < 8; bit += 1) {
+            crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+          }
+        }
+        return crc.toString(16).toUpperCase().padStart(4, "0");
+      }
+
+      function normalizePixKeyClient(rawKey) {
+        const raw = String(rawKey || "").trim();
+        if (!raw || raw.length > 77) {
+          throw new Error("Chave Pix deve ter entre 1 e 77 caracteres.");
+        }
+        if (raw.includes("@")) {
+          const email = raw.toLowerCase();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            throw new Error("Chave Pix de e-mail inválida.");
+          }
+          return email;
+        }
+        if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(raw)) {
+          return raw.toLowerCase();
+        }
+        if (raw.startsWith("+") || raw.includes("(") || raw.includes(")")) {
+          let compact = raw.replace(/[\s\-()]/g, "");
+          if (!compact.startsWith("+")) {
+            const digits = compact.replace(/\D/g, "");
+            compact = digits.length === 10 || digits.length === 11 ? "+55" + digits : "+" + digits;
+          }
+          if (!/^\+[1-9]\d{7,14}$/.test(compact)) {
+            throw new Error("Telefone Pix inválido; use formato +5511999999999.");
+          }
+          return compact;
+        }
+        if (/^[\d.\-/\s]+$/.test(raw)) {
+          const digits = raw.replace(/\D/g, "");
+          if (digits.length === 11 || digits.length === 14) {
+            return digits;
+          }
+          throw new Error("Chave numérica deve ter 11 dígitos (CPF) ou 14 dígitos (CNPJ).");
+        }
+        throw new Error("Formato de chave Pix não reconhecido.");
+      }
+
+      function buildPixPayload(input) {
+        const chave = normalizePixKeyClient(input.chave);
+        const nome = normalizeAscii(input.nome, 25, "nome_recebedor");
+        const cidade = normalizeAscii(input.cidade, 15, "cidade");
+        let txid = String(input.txid || "").trim();
+        if (!txid || txid === "***") {
+          txid = "***";
+        } else {
+          txid = txid.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "");
+          if (!txid || txid.length > 25) {
+            throw new Error("txid deve ter até 25 caracteres alfanuméricos.");
+          }
+        }
+        const merchantParts = [tlv("00", "br.gov.bcb.pix"), tlv("01", chave)];
+        if (input.descricao && input.descricao.trim()) {
+          merchantParts.push(tlv("02", normalizeAscii(input.descricao, 72, "descricao")));
+        }
+        const b26 = merchantParts.join("");
+        if (b26.length > 99) {
+          throw new Error("Bloco 26 (chave + descrição) excede 99 caracteres.");
+        }
+        const blocks = [tlv("00", "01"), tlv("26", b26), tlv("52", "0000"), tlv("53", "986")];
+        if (input.valor !== "" && input.valor !== null && input.valor !== undefined) {
+          const num = Number(input.valor);
+          if (!Number.isFinite(num) || num <= 0) {
+            throw new Error("Valor do Pix deve ser maior que zero.");
+          }
+          blocks.push(tlv("54", num.toFixed(2)));
+        }
+        blocks.push(tlv("58", "BR"), tlv("59", nome), tlv("60", cidade), tlv("62", tlv("05", txid)));
+        const base = blocks.join("") + "6304";
+        const crc = crc16Ccitt(base);
+        return { payload: base + crc, crc16: crc, nome: nome, cidade: cidade, txid: txid };
+      }
+
+      function createBadge(text, variant) {
+        const span = document.createElement("span");
+        span.className = "status-badge " + variant;
+        span.textContent = text;
+        return span;
+      }
+
+      function createKvGrid(pairs) {
+        const grid = document.createElement("div");
+        grid.className = "kv-list";
+        for (const [label, value] of pairs) {
+          const item = document.createElement("div");
+          item.className = "kv-item";
+          const small = document.createElement("small");
+          small.textContent = label;
+          const code = document.createElement("code");
+          code.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+          item.appendChild(small);
+          item.appendChild(code);
+          grid.appendChild(item);
+        }
+        return grid;
+      }
+
+      function renderDocTest() {
+        const out = document.getElementById("out-doc");
+        const raw = document.getElementById("doc-input").value;
+        const mode = document.getElementById("doc-type").value;
+        const { digits } = sanitizeDigits(raw, true);
+
+        let result;
+        let detected = mode;
+        if (mode === "auto") {
+          detected = digits.length === 14 ? "cnpj" : "cpf";
+        }
+        if (detected === "cnpj") {
+          result = validateCnpj(raw);
+          const badge = createBadge(result.valido ? "CNPJ VÁLIDO" : "CNPJ INVÁLIDO", result.valido ? "status-ok" : "status-err");
+          const grid = createKvGrid([
+            ["CNPJ Limpo", result.limpo],
+            ["CNPJ Formatado", result.formatado],
+            ["Raiz / Tipo", result.raiz ? result.raiz + " (" + (result.matriz ? "Matriz" : "Filial") + ")" : "—"],
+            ["Motivo", result.motivo || "Dígitos verificadores conferem"]
+          ]);
+          out.replaceChildren(badge, grid);
+        } else {
+          result = validateCpf(raw);
+          const badge = createBadge(result.valido ? "CPF VÁLIDO" : "CPF INVÁLIDO", result.valido ? "status-ok" : "status-err");
+          const grid = createKvGrid([
+            ["CPF Limpo", result.limpo],
+            ["CPF Formatado", result.formatado],
+            ["Região Fiscal", result.regiao],
+            ["Motivo", result.motivo || "Dígitos verificadores conferem"]
+          ]);
+          out.replaceChildren(badge, grid);
+        }
+      }
+
+      function renderLoteTest() {
+        const out = document.getElementById("out-lote");
+        const rawLines = document.getElementById("lote-input").value
+          .split(/[\n,;]+/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 500);
+
+        let validos = 0;
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        for (const title of ["Entrada", "Tipo", "Status", "Higienizado", "Formatado"]) {
+          const th = document.createElement("th");
+          th.textContent = title;
+          headRow.appendChild(th);
+        }
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        for (const entry of rawLines) {
+          const { digits, charsOk } = sanitizeDigits(entry, true);
+          let tipo = "desconhecido";
+          let res = { valido: false, limpo: digits, formatado: null, motivo: "Comprimento inválido" };
+          if (charsOk && digits.length === 11) {
+            tipo = "cpf";
+            res = validateCpf(entry);
+          } else if (charsOk && digits.length === 14) {
+            tipo = "cnpj";
+            res = validateCnpj(entry);
+          }
+          if (res.valido) validos += 1;
+
+          const tr = document.createElement("tr");
+          const cells = [
+            entry,
+            tipo.toUpperCase(),
+            res.valido ? "Válido" : "Inválido",
+            res.limpo || "—",
+            res.formatado || "—"
+          ];
+          for (const val of cells) {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+
+        const summary = createBadge(
+          "Total: " + rawLines.length + " • Válidos: " + validos + " • Inválidos: " + (rawLines.length - validos),
+          validos === rawLines.length ? "status-ok" : "status-warn"
+        );
+        out.replaceChildren(summary, table);
+      }
+
+      let lastPixPayload = "";
+
+      function renderPixTest() {
+        const out = document.getElementById("out-pix");
+        try {
+          const built = buildPixPayload({
+            chave: document.getElementById("pix-chave").value,
+            nome: document.getElementById("pix-nome").value,
+            cidade: document.getElementById("pix-cidade").value,
+            valor: document.getElementById("pix-valor").value,
+            txid: document.getElementById("pix-txid").value,
+            descricao: document.getElementById("pix-desc").value
+          });
+          lastPixPayload = built.payload;
+          const badge = createBadge("PAYLOAD BACEN EMV GERADO", "status-ok");
+          const grid = createKvGrid([
+            ["CRC16-CCITT (0xFFFF)", built.crc16],
+            ["Recebedor ASCII", built.nome],
+            ["Cidade ASCII", built.cidade],
+            ["TXID / Tamanho", built.txid + " (" + built.payload.length + " chars)"]
+          ]);
+          const box = document.createElement("div");
+          box.className = "payload-output";
+          box.textContent = built.payload;
+          out.replaceChildren(badge, grid, box);
+        } catch (err) {
+          lastPixPayload = "";
+          const badge = createBadge("ERRO DE VALIDAÇÃO PIX", "status-err");
+          const msg = document.createElement("p");
+          msg.style.margin = "0";
+          msg.textContent = err.message;
+          out.replaceChildren(badge, msg);
+        }
+      }
+
+      function renderEanTest() {
+        const out = document.getElementById("out-ean");
+        const res = validateEan(
+          document.getElementById("ean-input").value,
+          document.getElementById("ean-formato").value
+        );
+        const variant = res.valido ? "status-ok" : res.status === "base_calculada" ? "status-warn" : "status-err";
+        const label = res.valido ? res.formato + " VÁLIDO" : res.status === "base_calculada" ? "DV CALCULADO (" + res.formato + ")" : "EAN INVÁLIDO";
+        const badge = createBadge(label, variant);
+        const grid = createKvGrid([
+          ["Código Limpo", res.limpo],
+          ["DV Informado", res.dvInformado],
+          ["DV Calculado (GS1)", res.dvCalculado],
+          ["Código Completo Sugerido", res.sugerido]
+        ]);
+        const note = document.createElement("p");
+        note.style.margin = "0.75rem 0 0";
+        note.style.color = "#94a3b8";
+        note.style.fontSize = "0.86rem";
+        note.textContent = res.motivo || "Dígito verificador GS1 Módulo 10 validado com sucesso.";
+        out.replaceChildren(badge, grid, note);
+      }
+
+      // Tabs de teste interativo
+      const tabButtons = document.querySelectorAll(".tabs .tab-btn");
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabButtons.forEach((b) => b.setAttribute("aria-selected", "false"));
+          btn.setAttribute("aria-selected", "true");
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.getElementById("btn-test-doc").addEventListener("click", renderDocTest);
+      document.getElementById("btn-sample-cnpj").addEventListener("click", () => {
+        document.getElementById("doc-input").value = "11.222.333/0001-81";
+        document.getElementById("doc-type").value = "auto";
+        renderDocTest();
+      });
+      document.getElementById("btn-test-lote").addEventListener("click", renderLoteTest);
+      document.getElementById("btn-test-pix").addEventListener("click", renderPixTest);
+      document.getElementById("btn-copy-pix").addEventListener("click", async () => {
+        if (!lastPixPayload) renderPixTest();
+        if (lastPixPayload && navigator.clipboard) {
+          await navigator.clipboard.writeText(lastPixPayload);
+          const btn = document.getElementById("btn-copy-pix");
+          btn.textContent = "Copiado!";
+          setTimeout(() => { btn.textContent = "Copiar Payload EMV"; }, 1600);
+        }
+      });
+      document.getElementById("btn-test-ean").addEventListener("click", renderEanTest);
+      document.getElementById("btn-sample-ean8").addEventListener("click", () => {
+        document.getElementById("ean-input").value = "7351353";
+        document.getElementById("ean-formato").value = "auto";
+        renderEanTest();
+      });
+
+      // Snippets da documentacao
+      const SNIPPETS = {
+        python: [
+          "import httpx",
+          "",
+          'resp = httpx.post(',
+          '    "https://sua-api.onrender.com/v1/validar/cpf",',
+          '    headers={"X-API-Key": "vbr_live_sua_chave"},',
+          '    json={"cpf": "529.982.247-25"},',
+          ")",
+          "print(resp.status_code, resp.json())",
+          'print("Restante hoje:", resp.headers.get("X-RateLimit-Remaining"))'
+        ].join("\n"),
+        javascript: [
+          'const resp = await fetch("https://sua-api.onrender.com/v1/pix/payload", {',
+          '  method: "POST",',
+          "  headers: {",
+          '    "Content-Type": "application/json",',
+          '    "X-API-Key": "vbr_live_sua_chave"',
+          "  },",
+          "  body: JSON.stringify({",
+          '    chave: "pix@suaempresa.com.br",',
+          '    nome_recebedor: "Comercio Modelo Ltda",',
+          '    cidade: "Sao Paulo",',
+          "    valor: 49.9",
+          "  })",
+          "});",
+          "const data = await resp.json();",
+          "console.log(data.payload);"
+        ].join("\n"),
+        curl: [
+          "curl -X POST https://sua-api.onrender.com/v1/validar/lote \\",
+          '  -H "Content-Type: application/json" \\',
+          '  -H "X-API-Key: vbr_live_sua_chave" \\',
+          '  -d \'{"documentos": ["529.982.247-25", "11.222.333/0001-81"]}\''
+        ].join("\n")
+      };
+
+      const snippetEl = document.getElementById("snippet-code");
+      const langButtons = document.querySelectorAll("[data-lang]");
+      let activeLang = "python";
+      snippetEl.textContent = SNIPPETS[activeLang];
+
+      langButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeLang = btn.dataset.lang;
+          langButtons.forEach((b) => b.setAttribute("aria-selected", "false"));
+          btn.setAttribute("aria-selected", "true");
+          snippetEl.textContent = SNIPPETS[activeLang];
+        });
+      });
+
+      document.getElementById("btn-copy-snippet").addEventListener("click", async () => {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(SNIPPETS[activeLang]);
+          const btn = document.getElementById("btn-copy-snippet");
+          btn.textContent = "Copiado!";
+          setTimeout(() => { btn.textContent = "Copiar"; }, 1600);
+        }
+      });
+
+      // Inicializacao padrao dos resultados
+      renderDocTest();
+      renderLoteTest();
+      renderPixTest();
+      renderEanTest();
+    })();
+  </script>
+</body>
+</html>
